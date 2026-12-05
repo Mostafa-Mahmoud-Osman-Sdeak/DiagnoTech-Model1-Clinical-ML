@@ -1,5 +1,9 @@
 # DiagnoTech Model 1 - Clinical ML
 
+Live demo (Azure): https://diagnotech-model-1-exehhheschgrdue8.italynorth-01.azurewebsites.net
+API docs: https://diagnotech-model-1-exehhheschgrdue8.italynorth-01.azurewebsites.net/docs
+
+
 Model 1 predicts a disease from symptoms and clinical data (61 features) using a trained scikit-learn model saved as a Joblib file.
 
 ## Files
