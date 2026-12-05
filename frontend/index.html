@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DiagnoTech Model 1 — تحليل الأعراض</title>
+<style>
+/* UI/UX EDIT ZONE START: colors, fonts, spacing */
+:root{
+  --bg:#0b1220; --card:#121c30; --card2:#182642; --text:#eef3fb; --muted:#9fb0c9;
+  --accent:#2dd4bf; --accent2:#38bdf8; --warn:#fbbf24; --danger:#f87171; --radius:16px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,"Segoe UI",Tahoma,Arial,sans-serif;background:linear-gradient(180deg,#0b1220,#0e1830);color:var(--text)}
+.wrap{max-width:980px;margin:0 auto;padding:20px 16px 48px}
+header{text-align:center;padding:26px 10px 8px}
+.logo{font-size:34px;font-weight:800;letter-spacing:.5px}
+.logo span{color:var(--accent)}
+.sub{color:var(--muted);margin-top:6px;font-size:15px}
+.card{background:var(--card);border:1px solid #22345c;border-radius:var(--radius);padding:18px;margin-top:16px}
+h2{margin:0 0 12px;font-size:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.opt{display:flex;align-items:center;gap:9px;background:var(--card2);border:1px solid #263b66;border-radius:12px;padding:11px 12px;cursor:pointer;font-size:15px}
+.opt input{width:18px;height:18px;accent-color:var(--accent)}
+.opt.on{border-color:var(--accent);background:#12343a}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label.f{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+input[type=number],select{width:100%;padding:12px;border-radius:12px;border:1px solid #263b66;background:var(--card2);color:var(--text);font-size:16px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button{border:0;border-radius:12px;padding:13px 22px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:linear-gradient(90deg,var(--accent),var(--accent2));color:#06251f;flex:1;min-width:180px}
+.ghost{background:transparent;color:var(--text);border:1px solid #2c4470}
+.result{display:none}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0f2e2a;border:1px solid var(--accent);border-radius:14px;padding:16px}
+.top .name{font-size:22px;font-weight:800}
+.top .pct{font-size:22px;font-weight:800;color:var(--accent)}
+.bar{margin-top:10px}
+.bar .lbl{display:flex;justify-content:space-between;font-size:14px;color:var(--muted)}
+.track{height:10px;background:#0a1526;border-radius:99px;overflow:hidden;margin-top:4px}
+.fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px}
+.note{color:var(--muted);font-size:13px;line-height:1.8;margin-top:14px}
+.status{font-size:13px;color:var(--muted);text-align:center;margin-top:8px}
+.err{color:var(--danger);font-size:14px;margin-top:10px;display:none}
+@media(max-width:560px){.logo{font-size:26px}.top{flex-direction:column;text-align:center}}
+/* UI/UX EDIT ZONE END */
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">Diagno<span>Tech</span></div>
+    <div class="sub">Model 1 — التنبؤ بالمرض من الأعراض والبيانات السريرية</div>
+    <div class="status" id="status">جاري الاتصال بالنظام…</div>
+  </header>
+
+  <div class="card">
+    <h2>بيانات أساسية</h2>
+    <div class="row">
+      <div><label class="f" for="age">العمر (سنة)</label><input type="number" id="age" min="0" max="120" value="30"></div>
+      <div><label class="f" for="bmi">مؤشر كتلة الجسم BMI</label><input type="number" id="bmi" min="10" max="60" step="0.1" value="24"></div>
+      <div><label class="f" for="gender">النوع</label>
+        <select id="gender"><option value="1">ذكر</option><option value="0">أنثى</option></select></div>
+    </div>
+  </div>
+
+  <div id="groups"></div>
+
+  <div class="btns">
+    <button class="primary" id="analyze">حلّل الأعراض</button>
+    <button class="ghost" id="example">مثال جاهز</button>
+    <button class="ghost" id="clear">مسح الكل</button>
+  </div>
+  <div class="err" id="err"></div>
+
+  <div class="card result" id="result">
+    <h2>نتيجة التحليل</h2>
+    <div class="top"><div class="name" id="topName"></div><div class="pct" id="topPct"></div></div>
+    <div id="bars"></div>
+    <div class="note">النتيجة دي فكرة مبدئية من الأعراض فقط، ومش تشخيص نهائي. التشخيص الصح محتاج كشف طبي وفحوصات. النسب المعروضة هي احتمال كل مرض حسب النموذج.</div>
+  </div>
+</div>
+
+<script>
+const GROUPS = [
+  {title:"أعراض عامة", items:[["fever","حرارة"],["chills","رعشة / قشعريرة"],["fatigue","إرهاق"],["weakness","ضعف عام"],["weight_loss","فقدان وزن"],["loss_of_appetite","فقدان شهية"],["night_sweats","عرق ليلي"]]},
+  {title:"أعراض تنفسية", items:[["cough","كحة"],["chronic_cough","كحة مزمنة"],["dry_cough","كحة جافة"],["productive_cough","كحة ببلغم"],["sputum","بلغم"],["hemoptysis","كحة بدم"],["shortness_of_breath","ضيق نفس"],["breathlessness","نهجان"],["wheezing","صفير في الصدر"],["rapid_breathing","تنفس سريع"],["difficulty_breathing","صعوبة في التنفس"]]},
+  {title:"أعراض صدر وقلب", items:[["chest_pain","ألم في الصدر"],["pleuritic_chest_pain","ألم صدر مع النفس"],["chest_tightness","ضيق في الصدر"],["chest_pressure","ضغط في الصدر"],["cyanosis","زرقة في الشفايف"],["rapid_heart_rate","ضربات قلب سريعة"],["hoarseness","بحة في الصوت"]]},
+  {title:"علامات تانية", items:[["leg_swelling","تورم في الرجلين"],["abdominal_swelling","تورم في البطن"],["orthopnea","ضيق نفس عند النوم"],["clubbing","تعجّر الأصابع"],["exercise_intolerance","تعب سريع مع المجهود"]]},
+  {title:"تاريخ مرضي", items:[["smoking_history","تدخين"],["asbestos_exposure","تعرض للأسبستوس"],["tb_exposure","مخالطة حالة سل"],["recent_surgery","عملية جراحية حديثة"],["immobility","قلة حركة"],["chronic_lung_history","مرض رئوي مزمن"]]}
+];
+const AR = {"Atelectasis":"انخماص الرئة","Cardiomegaly":"تضخم القلب","Emphysema":"انتفاخ الرئة","Lung Cancer":"سرطان الرئة","Normal / No Finding":"طبيعي / لا يوجد مرض","Pleural Effusion":"ارتشاح بلوري","Pneumonia":"التهاب رئوي","Pneumothorax":"استرواح صدري","Pulmonary Edema":"وذمة رئوية","Pulmonary Fibrosis":"تليف رئوي","Tuberculosis (TB)":"سل رئوي"};
+const groupsEl = document.getElementById("groups");
+GROUPS.forEach(g=>{
+  const card=document.createElement("div"); card.className="card";
+  card.innerHTML = "<h2>"+g.title+"</h2>";
+  const grid=document.createElement("div"); grid.className="grid";
+  g.items.forEach(([name,label])=>{
+    const el=document.createElement("label"); el.className="opt";
+    el.innerHTML = '<input type="checkbox" id="f_'+name+'"><span>'+label+"</span>";
+    const cb=el.querySelector("input");
+    cb.addEventListener("change",()=>el.classList.toggle("on",cb.checked));
+    grid.appendChild(el);
+  });
+  card.appendChild(grid); groupsEl.appendChild(card);
+});
+function collect(){
+  const f={};
+  GROUPS.forEach(g=>g.items.forEach(([name])=>{ f[name]=document.getElementById("f_"+name).checked?1:0; }));
+  f.age=Number(document.getElementById("age").value||0);
+  f.bmi=Number(document.getElementById("bmi").value||0);
+  f.gender=Number(document.getElementById("gender").value);
+  return f;
+}
+async function checkHealth(){
+  try{ const r=await fetch("/health"); const j=await r.json();
+    document.getElementById("status").textContent = j.model_loaded ? "النظام جاهز" : "النظام بيبدأ…";
+  }catch(e){ document.getElementById("status").textContent="النظام بيبدأ، استنى ثواني وجرّب تاني"; }
+}
+checkHealth();
+document.getElementById("clear").onclick=()=>{
+  document.querySelectorAll('input[type=checkbox]').forEach(c=>{c.checked=false;c.closest(".opt").classList.remove("on");});
+  document.getElementById("result").style.display="none";
+};
+document.getElementById("example").onclick=()=>{
+  document.getElementById("clear").onclick();
+  ["fever","night_sweats","weight_loss","chronic_cough","cough","productive_cough","sputum","hemoptysis","fatigue","loss_of_appetite","tb_exposure"].forEach(n=>{
+    const c=document.getElementById("f_"+n); c.checked=true; c.closest(".opt").classList.add("on");
+  });
+  document.getElementById("age").value=45; document.getElementById("bmi").value=19; document.getElementById("gender").value="1";
+};
+document.getElementById("analyze").onclick=async()=>{
+  const err=document.getElementById("err"); err.style.display="none";
+  const btn=document.getElementById("analyze"); btn.disabled=true; btn.textContent="جاري التحليل…";
+  try{
+    const r=await fetch("/predict",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({features:collect()})});
+    const j=await r.json();
+    if(!r.ok) throw new Error("bad");
+    document.getElementById("topName").textContent=(AR[j.prediction]||j.prediction)+" — "+j.prediction;
+    document.getElementById("topPct").textContent=Math.round((j.top_prediction_probability||0)*100)+"%";
+    const bars=document.getElementById("bars"); bars.innerHTML="";
+    Object.entries(j.probabilities||{}).forEach(([name,p])=>{
+      const d=document.createElement("div"); d.className="bar";
+      d.innerHTML='<div class="lbl"><span>'+(AR[name]||name)+'</span><span>'+(p*100).toFixed(1)+'%</span></div><div class="track"><div class="fill" style="width:'+Math.max(p*100,0.5)+'%"></div></div>';
+      bars.appendChild(d);
+    });
+    const res=document.getElementById("result"); res.style.display="block"; res.scrollIntoView({behavior:"smooth"});
+  }catch(e){ err.textContent="حصلت مشكلة في التحليل، جرّب تاني بعد ثواني."; err.style.display="block"; }
+  btn.disabled=false; btn.textContent="حلّل الأعراض";
+};
+</script>
+</body>
+</html>
