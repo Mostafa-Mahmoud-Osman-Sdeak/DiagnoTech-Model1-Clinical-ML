@@ -6,7 +6,8 @@ import numpy as np
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
-MODEL_PATH = Path(os.environ.get("MODEL_PATH", "models/DiagnoTech_Model1_Clinical_ML.joblib"))
+_CANDIDATES = [Path(os.environ.get("MODEL_PATH", "")), Path("DiagnoTech_Model1_Clinical_ML.joblib"), Path("models/DiagnoTech_Model1_Clinical_ML.joblib")]
+MODEL_PATH = next((c for c in _CANDIDATES if str(c) not in ("", ".") and c.is_file()), _CANDIDATES[1])
 MODEL_VERSION = "model1-clinical-ml-v1"
 
 BASE_FEATURES = [
