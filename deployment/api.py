@@ -88,7 +88,7 @@ FEATURE_COLUMNS = list(BUNDLE.get("feature_columns") or []) if BUNDLE else []
 CLASSES = [str(c) for c in (BUNDLE.get("classes") or [])] if BUNDLE else []
 LABEL_ENCODER = BUNDLE.get("label_encoder") if BUNDLE else None
 
-app = FastAPI(title="DiagnoTech Model 1 Clinical ML API", version=MODEL_VERSION)
+app = FastAPI(title="RespiraAI Model 1 Clinical ML API", version=MODEL_VERSION)
 
 
 @app.get("/health")
